@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Global Ridge Linear Attention (GRLA): global weighted ridge regression for efficient visual modeling, with learned head-specific regularization and input-dependent token gates.">
+  <title>GRLA: Global Ridge Linear Attention for Efficient Visual Modeling</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="page.js" defer></script>
+  <script src="slides.js" defer></script>
+</head>
+<body>
+<header class="container hero" id="top">
+  <h1>Global Ridge Linear Attention<br>for Efficient Visual Modeling</h1>
+  <div class="authors">
+    <span>Yuxin Mao<sup>1</sup></span><span>Zhen Qin<sup>2</sup></span><span>Yuting He<sup>1</sup></span><span>Jinxing Zhou<sup>3</sup></span>
+    <span>Yiran Zhong<sup>4</sup></span><span>Bin Fan<sup>1</sup></span><span>Jing Zhang<sup>5</sup></span><span>Yuchao Dai<sup>1,✉</sup></span>
+  </div>
+  <div class="affiliations">
+    <p><sup>1</sup> School of Electronics and Information, Northwestern Polytechnical University<br>Shaanxi Key Laboratory of Information Acquisition and Processing</p>
+    <p><span><sup>2</sup> Seed, ByteDance</span><span><sup>3</sup> OpenNLPLab</span><span><sup>4</sup> Tongyi Laboratory, Alibaba</span><span><sup>5</sup> Australian National University</span></p>
+  </div>
+  <p class="correspondence">✉ Corresponding author</p>
+  <nav class="actions" aria-label="Project resources">
+    <a class="button primary" href="https://github.com/MaoYuxin25/GRLA" target="_blank" rel="noopener noreferrer">Code on GitHub ↗</a>
+    <a class="button" href="#slides">View Slides</a>
+    <a class="button" href="#results">Results</a><a class="button" href="#citation">BibTeX</a>
+  </nav>
+  <p class="summary"><strong>GRLA</strong> fits a global key-to-value map in one forward pass,<br class="desktop"> using weighted ridge regression to account for correlations among visual tokens.</p>
+</header>
+<main class="container">
+  <figure class="teaser">
+    <a href="images/architecture.png" target="_blank" rel="noopener" aria-label="Open architecture figure at full size"><img src="images/architecture.png" alt="GRLA architecture: activated queries, normalized keys, token gates, and a regularized global ridge solver."></a>
+    <figcaption><strong>Overview of GRLA.</strong> Input-dependent gates weight both the key Gram matrix and the key–value cross-covariance. A regularized global solve builds a fitted map, which the queries use to retrieve context.</figcaption>
+  </figure>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p>Self-attention has become an indispensable building block of modern vision backbones. Nevertheless, its inherent quadratic computational complexity severely restricts the inference and training efficiency of high-resolution visual tasks. Existing linear-complexity alternatives alleviate this bottleneck, yet often underperform Softmax attention because many of them rely on predefined additive or recurrent context-compression rules, which is particularly suboptimal for visual tokens with strong spatial redundancy and high feature correlation. In this paper, we propose <strong>Global Ridge Linear Attention (GRLA)</strong>, which formulates visual linear attention as a global ridge regression problem and solves the induced inner regression in a single forward pass. Unlike prior test-time-training-style approaches that rely on iterative optimization, GRLA exploits the non-causal and bidirectional nature of visual inputs to enable a one-shot closed-form global solution. To instantiate this formulation in vision backbones, we introduce learned head-specific ridge regularization and input-dependent token gates. The regularizer ensures a unique fitted map, while the gates weight both the key Gram matrix and the key–value cross-covariance consistently with the weighted regression objective. Extensive experiments on ImageNet-1K, COCO, and ADE20K show that GRLA achieves robust performance and competitive accuracy against prior linear attention baselines across the evaluated hierarchical and non-hierarchical configurations.</p>
+  </section>
+
+  <section id="slides">
+    <h2>Presentation</h2>
+    <div class="slide-viewer" id="slide-viewer" role="region" aria-label="GRLA presentation preview" tabindex="0">
+      <div class="slide-screen"><img id="slide-image" src="slides/preview/slide-01.png" width="1600" height="900" alt="GRLA presentation, slide 1 of 28"></div>
+      <div class="slide-controls">
+        <button id="slide-prev" type="button" aria-label="Previous slide" disabled>← Previous</button>
+        <label for="slide-select">Slide <select id="slide-select" aria-label="Choose slide"><option value="1">1 / 28</option></select></label>
+        <button id="slide-next" type="button" aria-label="Next slide">Next →</button>
+        <button id="slide-fullscreen" type="button">Full screen</button>
+      </div>
+      <span class="sr-only" id="slide-status" aria-live="polite"></span>
+    </div>
+    <p class="slide-help">28 slides. Use the controls or focus the viewer and press ← / → to navigate. Static preview; animations are available in the original PowerPoint.</p>
+    <p class="slide-download"><a href="slides/GRLA_PAMI_R1_Oral_Blue_v10.pptx" download="GRLA_PAMI_R1_Oral_Blue_v10.pptx">Download PowerPoint (.pptx, 5.6 MB)</a></p>
+    <noscript><p>Enable JavaScript to browse all slides, or download the PowerPoint above.</p></noscript>
+  </section>
+
+  <section id="method">
+    <h2>From Linear Attention to Global Ridge Regression</h2>
+    <p>Instead of directly accumulating key–value products, GRLA solves a weighted regression problem over all visual tokens. For each attention head, the fitted map and output are:</p>
+    <div class="equation">
+      <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="The fitted map S is the solution of the weighted ridge regression system."><mtable columnalign="right left" columnspacing="0.35em" rowspacing="0.65em">
+        <mtr><mtd><mi mathvariant="bold">S</mi></mtd><mtd><mo>=</mo><msup><mrow><mo stretchy="true">(</mo><msup><mover accent="true"><mi mathvariant="bold">K</mi><mo>^</mo></mover><mi mathvariant="normal">⊤</mi></msup><mi mathvariant="bold">B</mi><mover accent="true"><mi mathvariant="bold">K</mi><mo>^</mo></mover><mo>+</mo><mi>λ</mi><mi mathvariant="bold">I</mi><mo stretchy="true">)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><msup><mover accent="true"><mi mathvariant="bold">K</mi><mo>^</mo></mover><mi mathvariant="normal">⊤</mi></msup><mi mathvariant="bold">B</mi><mi mathvariant="bold">V</mi><mo>,</mo></mtd></mtr>
+        <mtr><mtd><mi mathvariant="bold">O</mi></mtd><mtd><mo>=</mo><mover accent="true"><mi mathvariant="bold">Q</mi><mo>~</mo></mover><mi mathvariant="bold">S</mi><mo>.</mo></mtd></mtr>
+      </mtable></math>
+    </div>
+    <p class="small">Here <math><mover accent="true"><mi mathvariant="bold">K</mi><mo>^</mo></mover></math> contains normalized keys, <math><mover accent="true"><mi mathvariant="bold">Q</mi><mo>~</mo></mover></math> contains SiLU-activated queries, <math><mi mathvariant="bold">B</mi><mo>=</mo><mi mathvariant="normal">diag</mi><mo>(</mo><mi mathvariant="bold">β</mi><mo>)</mo></math> contains token weights, and <math><mi>λ</mi></math> is a positive, learned head-specific regularizer. “Closed-form” refers to the ridge-regression objective, not an exact reproduction of Softmax attention.</p>
+    <div class="principles">
+      <article><h3>Global context fitting</h3><p>A single global solve incorporates key-feature correlations and fits the key-to-value association without iterative inner optimization.</p></article>
+      <article><h3>Stable regularization</h3><p><math><msub><mi>λ</mi><mi>h</mi></msub><mo>=</mo><mi mathvariant="normal">softplus</mi><mo>(</mo><msub><mi>θ</mi><mi>h</mi></msub><mo>)</mo><mo>+</mo><mi>ε</mi></math> provides a positive spectral floor. It is learned per head during training and fixed at inference.</p></article>
+      <article><h3>Selective token weighting</h3><p>Input-dependent sigmoid gates weight both covariance terms consistently, controlling each token’s contribution to the fitted map.</p></article>
+    </div>
+    <p>The attention core costs <math><mi mathvariant="script">O</mi><mo>(</mo><mi>H</mi><mi>N</mi><msubsup><mi>d</mi><mi>h</mi><mn>2</mn></msubsup><mo>+</mo><mi>H</mi><msubsup><mi>d</mi><mi>h</mi><mn>3</mn></msubsup><mo>)</mo></math>: linear in token count <math><mi>N</mi></math> for a fixed number of heads <math><mi>H</mi></math> and head width <math><msub><mi>d</mi><mi>h</mi></msub></math>. GRLA is instantiated in non-hierarchical <strong>GRT</strong> and hierarchical <strong>H-GRT</strong> backbones.</p>
+  </section>
+
+  <section id="results">
+    <h2>Experimental Results</h2>
+    <h3>Image classification on ImageNet-1K</h3>
+    <p>Models are trained from scratch for 300 epochs and evaluated at 224 × 224 resolution.</p>
+    <div class="table-wrap" tabindex="0" aria-label="ImageNet results, scroll horizontally if needed"><table>
+      <thead><tr><th scope="col">Model</th><th scope="col">Architecture</th><th scope="col">Parameters</th><th scope="col">FLOPs</th><th scope="col">Top-1 (%)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">GRT-T</th><td>Non-hierarchical</td><td>6M</td><td>1.2G</td><td>76.8</td></tr>
+        <tr><th scope="row">GRT-S</th><td>Non-hierarchical</td><td>23M</td><td>4.5G</td><td>81.4</td></tr>
+        <tr><th scope="row">GRT-B</th><td>Non-hierarchical</td><td>87M</td><td>17.4G</td><td>82.4</td></tr>
+        <tr><th scope="row">H-GRT-T</th><td>Hierarchical</td><td>28M</td><td>4.8G</td><td>83.7</td></tr>
+        <tr><th scope="row">H-GRT-S</th><td>Hierarchical</td><td>53M</td><td>8.4G</td><td>84.5</td></tr>
+        <tr><th scope="row">H-GRT-B</th><td>Hierarchical</td><td>93M</td><td>16.2G</td><td>84.9</td></tr>
+      </tbody></table></div>
+    <h3>Transfer to dense prediction</h3>
+    <div class="table-wrap" tabindex="0" aria-label="Dense prediction results"><table>
+      <thead><tr><th scope="col">Backbone</th><th scope="col">COCO box AP</th><th scope="col">COCO mask AP</th><th scope="col">ADE20K mIoU</th></tr></thead>
+      <tbody><tr><th scope="row">H-GRT-T</th><td>47.0</td><td>42.3</td><td>47.4</td></tr><tr><th scope="row">H-GRT-S</th><td>49.3</td><td>44.2</td><td>50.5</td></tr><tr><th scope="row">H-GRT-B</th><td>50.7</td><td>45.2</td><td>—</td></tr></tbody>
+    </table></div>
+    <p class="small">COCO uses Mask R-CNN with FPN; ADE20K uses UPerNet. “—” denotes a result not reported in the manuscript. These are full-model results; comparisons across architectures are not isolated attention-operator comparisons.</p>
+    <h3>Controlled ablation: the context aggregation solver</h3>
+    <div class="table-wrap" tabindex="0" aria-label="Solver ablation"><table>
+      <thead><tr><th scope="col">Solver</th><th scope="col">GRT-T</th><th scope="col">GRT-S</th><th scope="col">H-GRT-T</th><th scope="col">H-GRT-S</th></tr></thead>
+      <tbody><tr><th scope="row">Standard linear</th><td>75.5</td><td>80.2</td><td>81.9</td><td>82.2</td></tr><tr><th scope="row">Gradient descent</th><td>76.4</td><td>81.2</td><td>83.4</td><td>84.2</td></tr><tr class="highlight"><th scope="row">Closed-form (ours)</th><td>76.8</td><td>81.4</td><td>83.7</td><td>84.5</td></tr></tbody>
+    </table></div>
+    <p class="small">ImageNet-1K Top-1 accuracy (%). Controlled comparisons assess the solver within a shared backbone and training recipe.</p>
+  </section>
+
+  <section id="efficiency">
+    <h2>Computational Efficiency</h2>
+    <figure><a href="images/efficiency.png" target="_blank" rel="noopener"><img src="images/efficiency.png" loading="lazy" alt="Training throughput and memory of attention modules and full models as sequence length and resolution increase."></a>
+      <figcaption><strong>Scaling to longer visual sequences.</strong> Attention-module measurements use embedding dimension 768 and 12 heads; full-model measurements use a shared 12-block backbone with dimension 192, six heads, and patch size 16. All use batch size 16 and FP32 on an NVIDIA L40. Gray crosses indicate extrapolations for Softmax out-of-memory cases.</figcaption></figure>
+    <p>At 768 × 768, GRLA reaches <strong>98.85 images/s</strong>, compared with 20.33 images/s for native Softmax in the full-model training benchmark. At 1024 × 1024, it runs at 50.02 images/s with 14.18 GiB peak memory. Native Softmax is faster at 224 × 224; additive linear attention remains faster than GRLA in this benchmark.</p>
+  </section>
+
+  <section id="visualization">
+    <h2>Visualizing Global Context</h2>
+    <figure><a href="images/attention.png" target="_blank" rel="noopener"><img src="images/attention.png" loading="lazy" alt="Original images and absolute-mass and signed effective coefficients for linear attention and GRT."></a><figcaption><strong>Effective attention coefficients.</strong> Red squares identify query patches. Absolute-mass maps show relative coefficient magnitude; signed maps show positive (red) and negative (blue) coefficients. These diagnostic maps are reconstructed for analysis, rather than materialized during normal execution.</figcaption></figure>
+    <h3>Input-dependent beta gating</h3>
+    <figure class="gating"><a href="images/gating.png" target="_blank" rel="noopener"><img src="images/gating.png" loading="lazy" alt="Five examples showing original images, learned beta gates, and effective coefficient mass before and after gating."></a><figcaption>The learned gates change spatial coefficient allocation within the same solver. Compared with uniform token weights, the illustrated learned-gate maps concentrate more coefficient mass on object regions and discriminative parts.</figcaption></figure>
+  </section>
+
+  <section id="citation">
+    <div class="citation-heading"><h2>Citation</h2><button type="button" id="copy-citation">Copy BibTeX</button></div>
+    <pre><code id="bibtex">@misc{mao_grla,
+  title={Global Ridge Linear Attention for Efficient Visual Modeling},
+  author={Mao, Yuxin and Qin, Zhen and He, Yuting and Zhou, Jinxing and Zhong, Yiran and Fan, Bin and Zhang, Jing and Dai, Yuchao}
+}</code></pre><span id="copy-status" role="status" aria-live="polite"></span>
+  </section>
+</main>
+<footer class="container"><p>Project-page layout inspired by <a href="https://npucvr.github.io/MUNet/">MUNet</a>. Thanks to <a href="https://lioryariv.github.io/">Lior Yariv</a> for the original website template.</p><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
